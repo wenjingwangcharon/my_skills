@@ -1,0 +1,41 @@
+﻿{
+  "skin_enable": true,
+  "debug_port": 9222,
+  "active_theme":"naruto",
+  "enable_animation": false,
+  "blur_level": 8,
+  "gif_duration": "6s",
+  "gif_loop": true,
+  "custom_static_bg": "./bg-resources/static/naruto_wallpaper.png",
+  "custom_gif_bg": "",
+  "userCustomColor": {
+    "enable": false,
+    "background": "#0f1420",
+    "panel": "#182032",
+    "panelAlt": "#222e47",
+    "accent": "#7fa8e8",
+    "accentAlt": "#9cbccc",
+    "secondary": "#82b9d8",
+    "highlight": "#b8a8e3",
+    "text": "#e6edf7",
+    "muted": "#98a7c2"
+  },
+  "themeDefaultWall": {
+    "cyber": {
+      "static": "./bg-resources/static/cyber_default.jpg",
+      "gif": "./bg-resources/animated/cyber_default.gif"
+    },
+    "genshin": {
+      "static": "./bg-resources/static/genshin_default.jpg",
+      "gif": "./bg-resources/animated/genshin_default.gif"
+    },
+    "miku": {
+      "static": "./bg-resources/static/miku_default.png",
+      "gif": "./bg-resources/animated/miku_default.gif"
+    },
+    "naruto": {
+      "static": "./bg-resources/static/naruto_default.jpg",
+      "gif": "./bg-resources/animated/naruto_default.gif"
+    }
+  }
+}

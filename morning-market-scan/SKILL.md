@@ -3,7 +3,6 @@ name: morning-market-scan
 description: 每日晨间市场信息扫描与整理。搜集隔夜外盘指数、A50期货、关键商品价格、汇率利率、国内要闻、重要公告等信息，按模板整理成结构化报告，给出市场基调预判和操作建议。当用户说"晨间扫描"、"早报"、"市场扫描"、"隔夜信息"、"今日市场"等关键词时触发，也适用于每日定时自动化执行。
 description_zh: 晨间市场扫描
 description_en: Morning market scan
-disable: false
 agent_created: true
 ---
 
@@ -85,6 +84,18 @@ agent_created: true
 
 若目录不存在，先创建。
 
+### 第十一步：上传报告到 ima 知识库
+
+将生成的报告文件上传到 ima 知识库「每日晨间市场扫描」，使用 `ima-skill` 的 knowledge-base 模块：
+
+1. 加载 `ima-skills:knowledge-base` 技能（通过 Skill 工具调用 `ima-skills:knowledge-base`）
+2. 对报告文件执行 `preflight-check.cjs` 确认文件类型和大小
+3. 调用 `check_repeated_names` → `create_media` → COS 上传 → `add_knowledge` 完整流程
+4. 目标知识库名称固定为「每日晨间市场扫描」，通过 `search_knowledge_base` 获取 `knowledge_base_id`
+5. `title` 和 `file_name` 保持一致（如 `2026-08-07.md`）
+
+> 此步骤为每日自动化必须执行的收尾步骤，确保报告同步到云端知识库便于随时查阅。
+
 ## Pitfalls
 
 - **数据时效性**：搜索结果可能包含旧数据，务必核对日期是否为昨日/当日
@@ -101,3 +112,4 @@ agent_created: true
 - 国内要闻不少于 3 条
 - 市场基调预判与数据方向一致（如外盘全线下跌，预判不应为"偏多"）
 - 报告已保存到文件系统
+- 报告已上传到 ima 知识库「每日晨间市场扫描」

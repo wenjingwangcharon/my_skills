@@ -1,0 +1,13 @@
+{
+  "name": "盈米Skills",
+  "installedAt": 1778728612309,
+  "source": "marketplace",
+  "iconSource": "https://openplatform-cdn.codebuddy.cn/public/45edac6b-2078-4678-89f3-6f9800cf5e5f/avatar/skill/au_7da00424-e4a.png",
+  "version": "0.1.5",
+  "skillId": "skill_2054901386815930368",
+  "iconLocalPath": "/Users/lalalacharon/.workbuddy/skills/yingmi-skill/_icon.png",
+  "iconDownloadedFrom": "https://openplatform-cdn.codebuddy.cn/public/45edac6b-2078-4678-89f3-6f9800cf5e5f/avatar/skill/au_7da00424-e4a.png",
+  "skillName": "yingmi-skill",
+  "description_zh": "基金查询、组合诊断、资产配置与财富规划的金融数据助手",
+  "description_en": "Fund search, portfolio diagnosis, asset allocation & wealth planning assistant"
+}

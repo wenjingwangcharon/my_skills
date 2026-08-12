@@ -8,31 +8,53 @@
 
 ## 认证流程
 
-### 首次 / 过期时：QR 扫码登录
+### 方式一（推荐）：iOA 快捷登录（Send verification request 按钮）
 
-认证状态文件由本 skill 自带的 `scripts/beacon_qr_server.py` 生成，**不需要额外安装 beacon-data-fetcher skill**。
+iOA 现在检测到已安装客户端后，登录页显示 "Send verification request" 按钮而非二维码。**这是当前最可靠的登录方式。**
 
-```bash
-python3 scripts/beacon_qr_server.py \
-  --start \
-  --auth beacon_auth_state.json \
-  --url "https://beacon.woa.com/datatalk/ima/card?mode=sql" \
-  --port 18888
+```python
+import asyncio, json
+from playwright.async_api import async_playwright
+
+async def ioa_login(auth_path):
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True, args=['--no-sandbox'])
+        ctx = await browser.new_context(viewport={'width': 1600, 'height': 1000})
+        page = await ctx.new_page()
+        page.set_default_timeout(10000)
+
+        await page.goto('https://beacon.woa.com/datatalk/ima/card?mode=sql',
+                        wait_until='domcontentloaded')
+        await page.wait_for_timeout(8000)
+
+        body = await page.inner_text('body')
+        if 'Send verification request' in body:
+            btn = page.locator('button:has-text("Send verification request")')
+            await btn.click(timeout=5000)
+            # 用户需要在手机 iOA 上点确认
+            await page.wait_for_url('**/beacon.woa.com/**', timeout=120000)
+            await page.wait_for_timeout(15000)
+
+        storage = await ctx.storage_state()
+        with open(auth_path, 'w') as f:
+            json.dump(storage, f, ensure_ascii=False, indent=2)
+        await browser.close()
 ```
 
-浏览器打开 `http://localhost:18888`，用 iOA 手机 App 扫码确认。成功后 `beacon_auth_state.json` 即生成。
+**流程**：导航 → 检测到 "Send verification request" → 点击按钮 → 用户手机确认 → URL 跳转 → 保存 auth state。
 
 ### 运行时：自动发现认证文件
 
 `beacon_sql_runner.py` 按以下优先级查找认证文件：
 1. 环境变量 `BEACON_AUTH_STATE`
 2. `<cwd>/beacon_auth_state.json`
-3. `~/.workbuddy/skills/beacon-data-fetcher/runtime/beacon_auth_state.json`
-4. `<cwd>/beacon-data-fetcher/runtime/beacon_auth_state.json`
+3. `~/.workbuddy/beacon_auth_state.json`
+4. `~/.workbuddy/skills/beacon-data-fetcher/runtime/beacon_auth_state.json`
+5. `<cwd>/beacon-data-fetcher/runtime/beacon_auth_state.json`
 
 ### 过期检测
 
-如果脚本报 `iOA Mobile` 二次认证页面，说明 auth state 已过期，需重新扫码。
+如果脚本报 `iOA Mobile` 二次认证页面，说明 auth state 已过期，需重新走 iOA 快捷登录。
 
 ## 完整操作路径（已验证可跑通）
 
@@ -129,5 +151,34 @@ const hasFail = document.body.innerText.includes('查询失败');
 | 数据源选不到 | 混淆了"表名搜索"和"数据连接名称搜索"两个 input | 先 `.category-prefix-trigger` 选类型，再 `.source-select` 选连接 |
 | 查询按钮找不到 | 文字是"查 询"（含空格） | 匹配时 `replace(/\s+/g, '')` 去空格 |
 | 误报查询失败 | `querySelectorAll('[class*="error"]')` 误命中无关 DOM 元素 | 只看 `table tbody tr` 行数 + `bodyText.includes('查询失败')` |
-| auth state 过期 | 跳转 iOA 二次认证页 | 重新 QR 扫码 |
+| auth state 过期 | 跳转 iOA 二次认证页 | 重新走 iOA 快捷登录 |
 | CTE (WITH 子句) 报错 | — | CTE 在 DataTalk SQL 模式下**可以正常执行**，不是问题 |
+
+## 仪表盘 API 数据取数（算力券周报）
+
+### Sniff 抓请求体
+
+仪表盘卡片 `line_0hj7sgin` / `table_xaw0lw80` / `table_ueub7onq` 的 API 请求体通过 `scripts/sniff_dashboard_cards.py` 抓取。
+
+**canvas 检测坑**：不要用 `querySelectorAll('*')` 遍历找 `.lite-publish-canvas-scroll`（SVG 元素会报错）。直接用 `document.querySelector('.lite-publish-canvas-scroll')`。
+
+### Requests + cookies 回放取数据
+
+`target_card_posts.json` 只存了请求体，不包含响应数据。**不要用 `page.evaluate` 发 fetch**——浏览器同源策略会拦截。正确做法是用 `requests` + auth cookies 回放：
+
+```python
+import json, requests
+
+# 从 auth state 提取 cookies
+with open('beacon_auth_state.json') as f:
+    auth = json.load(f)
+cookies = {c['name']: c['value'] for c in auth.get('cookies', [])}
+
+# 回放 API
+with open('target_card_posts.json') as f:
+    posts = json.load(f)
+for cid, card in posts.items():
+    resp = requests.post(card['url'], data=card['post'],
+                         cookies=cookies,
+                         headers={'Content-Type': 'application/json'})
+    objs = resp.json()['data']['objects']

@@ -40,21 +40,26 @@ Task A（算力底表 & 饼图） — 输入 = Task C 的产出 xlsx
 
 **在任何操作之前（无论是仪表盘 API 还是 SQL），必须先确保 Beacon 认证有效。**
 
-1. 检查 `beacon_auth_state.json` 是否存在于以下任一位置：
-   - 环境变量 `BEACON_AUTH_STATE` 指向的路径
-   - `<skill_dir>/beacon_auth_state.json`
-   - `~/.workbuddy/skills/beacon-data-fetcher/runtime/beacon_auth_state.json`
-   - `<cwd>/beacon_auth_state.json`
-2. 如果文件不存在，**立即启动 QR 登录**：
-   ```
-   python3 scripts/beacon_qr_server.py --start \
-     --auth <skill_dir>/beacon_auth_state.json \
-     --url "https://beacon.woa.com/datatalk/ima/card?mode=sql" \
-     --port 18888
-   ```
-   然后用 `present_files` 打开 `http://localhost:18888`，等待用户扫码。确认 `.scan_status` 变为 `scanned` 后再继续。
-3. 如果文件存在，**仍建议先跑一次快速验证**：启动浏览器用 `storage_state` 加载 auth → 导航到 Beacon → 截图检查是否出现 iOA 二次认证页面。如果过期，走步骤 2 重新扫码。
-4. 认证就绪后，用 `export BEACON_AUTH_STATE=<auth_file_path>` 设置环境变量，然后进入 Task B/C 执行。
+iOA 登录方式已从 **QR 扫码** 切换为 **快捷登录（Send verification request 按钮）**。iOA 现在检测到已安装客户端后不再展示二维码，而是显示"Send verification request"按钮。
+
+#### 登录流程
+
+```
+1. 用 Playwright 启动 headless 浏览器（不要加载旧 auth state，用空 context）
+2. 导航到 https://beacon.woa.com/datatalk/ima/card?mode=sql
+3. 等待 8s，检查页面内容
+4. 如果出现 "Send verification request" → 点击该按钮
+5. 等待 URL 跳转到 **/beacon.woa.com/**（最长 120s）
+   → 此时用户需要在手机 iOA 上点确认
+6. 跳转成功后等待 15s 让 Beacon 完全加载
+7. 保存 auth state: `storage = await ctx.storage_state()` → 写 JSON
+```
+
+完整代码（`ioa_login()` 函数 + 过期检测）见 `references/beacon_automation.md` 认证流程节。
+
+#### 认证就绪后
+
+`export BEACON_AUTH_STATE=<auth_file_path>`，进入 Task B/C 执行。
 
 ### 前置条件
 
@@ -85,16 +90,32 @@ Trigger: "处理算力底表", "画算力饼图", "算力底表", etc.
 1. **输入来源**：Task C 的产出 xlsx（`beacon_output/copilot_point_report_*_result.xlsx`），不需要用户手动提供。
    - 如果 Task C 刚跑完，直接用其结果。
    - 如果单独触发了 Task A 但没有现成的 Task C 输出，先跑 Task C 再跑 Task A。
-2. Run `scripts/process.py <task_c_output.xlsx> <output.xlsx>`（默认输出 `<workspace>/算力底表_已处理.xlsx`）。
-3. Generate 3 **纯 SVG 饼图**（禁止用 Chart.js CDN——CDN 异步加载导致 canvas 留白已确认不可靠）via `show_widget`:
+2. Run `scripts/process.py <task_c_output.xlsx> <output.xlsx>` 删除"购买算力"行并重算 TOTAL。`process.py` 的输出为内部中间产物，**不对外交付**。
+3. Generate 3 **纯 SVG 饼图**（禁止用 Chart.js CDN——CDN 异步加载导致 canvas 留白已确认不可靠）via `show_widget`，**直接在对话里输出，绝不生成 `.svg` 文件**：
    - 本周下发算力
    - 本周会话消耗算力
    - 本周过期消耗算力
 4. **渲染方式**：纯 SVG `<svg viewBox="0 0 680 H">` 内联，计算 doughnut 路径用 `M...A...L...A...Z`。不依赖任何外部 CDN 资源。
-5. Colors: `#4472C4` / `#ED7D31` / `#A5A5A5` / then extend (`#5B9BD5` / `#70AD47` / `#FFC000`). "其他" always gray.
-6. Values in 万, labels: `1,983.13万(37.85%)`.
-7. Call `present_files` with the cleaned xlsx + Task C 底表 + Task B 格式化 xlsx。
-8. **在同一条回复中输出本周 Insights**（见下方「周报 Insights」节），不需要用户额外要求。
+
+   **⚠️ 死线：SVG 饼图的 path 必须用 Python 脚本计算，严禁手算三角函数。** 手算 `M/A/L/A/Z` 的坐标几乎必然出错（3 张图全翻车过）。正确做法：
+   ```python
+   import math
+   for pct, color in zip(pcts, colors):
+       angle = pct / 100 * 2 * math.pi
+       end = start + angle
+       la = 1 if angle > math.pi else 0
+       x1o, y1o = cx + R*math.cos(start), cy + R*math.sin(start)
+       x2o, y2o = cx + R*math.cos(end),   cy + R*math.sin(end)
+       x1i, y1i = cx + r*math.cos(start), cy + r*math.sin(start)
+       x2i, y2i = cx + r*math.cos(end),   cy + r*math.sin(end)
+       d = f'M{x1o:.2f} {y1o:.2f} A{R} {R} 0 {la} 1 {x2o:.2f} {y2o:.2f} L{x2i:.2f} {y2i:.2f} A{r} {r} 0 {la} 0 {x1i:.2f} {y1i:.2f} Z'
+   ```
+   其中 `sweep-flag` 外层始终为 1（顺时针画外弧），内层始终为 0（逆时针画内弧）。Python 算完后直接把 `<path d="..."/>` 字符串嵌到 SVG 模板里。
+5. **🚫 死线：SVG 饼图走 `show_widget` 对话内渲染，禁止写 `.svg` 文件到磁盘。** 用户看不了 `.svg` 文件。`present_files` 只交 xlsx，不交任何 `.svg` 后缀的文件。
+6. Colors: `#4472C4` / `#ED7D31` / `#A5A5A5` / then extend (`#5B9BD5` / `#70AD47` / `#FFC000`). "其他" always gray.
+7. Values in 万, labels: `1,983.13万(37.85%)`.
+8. Call `present_files` with **仅两个 xlsx**：Task C 底表（`result.xlsx`）+ Task B 格式化算力券周报。**不再产出 `processed.xlsx`**。不交任何 `.svg` 文件。
+9. **在同一条回复中输出本周 Insights**（见下方「周报 Insights」节），不需要用户额外要求。
 
 ### 饼图布局规范（已踩过 viewBox 切字坑 + 重复调用坑 — 严格遵守）
 
@@ -128,57 +149,84 @@ Trigger: "算力券周报", "算力券每周", "跑算力券", "coupon周报", e
 
 **统一路径**：仪表盘 API 拉券数 + SQL 算人数 → 生成格式化 xlsx。
 
+**⚠️ 死线：禁止自己手动拼算力券周报 xlsx。** 必须按 Step 2a → 2b → 2c → Step 3 SQL → Step 4 跑 `generate_coupon_weekly_from_xlsx.py` 全套。手动 openpyxl 拼出来的版本（3 段式 + 合计行）跟 skill 标准的 20 列宽表完全不同，**用户的格式要求来自 `generate_coupon_weekly_from_xlsx.py`，不是 skill 文档里的文字描述**。任何想"省事手动写"的想法都是错的，2026-08-07 已经翻车过一次。
+
 ### Step 1 — Determine date range
 
-The report covers **last Friday 00:00 to this Thursday 24:00**. Calculate from current date:
+**规则：取最近一次有数据的完整周五→周四周期。** 数据 T+1 入库，周四当天还没有周四的数据，因此：
+
+- 周五~周日 → 上周五 ~ 本周四（本周四数据已入库）
+- 周一~周四 → 上上周五 ~ 上周四（本周四还没到/数据没入库）
 
 ```python
 from datetime import date, timedelta
 today = date.today()
-thursday = today + timedelta(days=(3 - today.weekday()))
+if today.weekday() >= 4:  # Friday(4) ~ Sunday(6): this week is complete
+    thursday = today - timedelta(days=today.weekday() - 3)
+else:  # Monday(0) ~ Thursday(3): last week is the most recent complete
+    thursday = today - timedelta(days=today.weekday() + 4)
 friday = thursday - timedelta(days=6)
 start_str = friday.strftime('%Y%m%d')
 end_str = thursday.strftime('%Y%m%d')
 ```
 
+**NEVER** use `date.today() - timedelta(days=1)` or any "yesterday" shortcut. Always compute from the nearest completed Thursday.
+
 If the user provides an explicit date range, use that instead.
 
 ### Step 2 — 仪表盘 API 拉券数（券张数 + 每日分桶）
 
-Step 2a — 抓/更新 API 请求体（首次 or 超过 7 天未更新）：
+**整体流程**：sniff 抓请求体 → `requests` + cookies 回放拿响应数据 → 手动汇总生成 xlsx。
 
-目标卡片 `line_0hj7sgin` / `table_xaw0lw80` / `table_ueub7onq` 在 menu layout y=74/93/112，位于 dashboard canvas **内部滚动容器** `.lite-publish-canvas-scroll` 的最下方。
+Step 2a — Sniff 抓取 API 请求体：
+
+目标卡片 `line_0hj7sgin` / `table_xaw0lw80` / `table_ueub7onq` 在 dashboard canvas 内部滚动容器 `.lite-publish-canvas-scroll` 的最下方。
 
 ```bash
 python3 scripts/sniff_dashboard_cards.py
 ```
 
-输出：`<cwd>/beacon_output/target_card_posts.json`。如果已有且未过期（< 7 天 old），可跳过此步。
+输出：`<cwd>/beacon_output/target_card_posts.json`。
 
-Step 2b — 拉 49 天原始数据：
+**⚠️ canvas 检测坑**：不要用 `querySelectorAll('*')` 遍历所有元素来找 `.lite-publish-canvas-scroll`（对 SVG 元素会报错）。直接用 `document.querySelector('.lite-publish-canvas-scroll')`。
 
-```bash
-python3 scripts/fetch_coupon_dashboard.py
+Step 2b — Requests + cookies 回放拿数据：
+
+`target_card_posts.json` 只存了请求体（`post` 字段），不包含响应数据。需要用同一套 cookies 回放 API：
+
+```python
+import json, requests
+
+with open('beacon_auth_state.json') as f:
+    auth = json.load(f)
+cookies = {c['name']: c['value'] for c in auth.get('cookies', [])}
+
+with open('target_card_posts.json') as f:
+    posts = json.load(f)
+
+for cid, card in posts.items():
+    resp = requests.post(card['url'], data=card['post'],
+                         cookies=cookies, headers={'Content-Type': 'application/json'})
+    data = resp.json()
+    objs = data['data']['objects']  # 这就是实际数据
 ```
 
-从 `target_card_posts.json` 读请求体 → 改 `queryDate` 为 `relative_time` + `dateRange=49` → 请求 3 个 API → 保存到 `missing_weeks_complete.json`。
+**⚠️ 不要用 `page.evaluate` 发 fetch**——浏览器同源策略会拦截跨域请求。`requests` + cookies 是最可靠的方式。
 
-Step 2c — API 响应转 xlsx：
+Step 2c — 汇总生成算力券周报 xlsx：
 
-```bash
-python3 scripts/coupon_api_to_xlsx.py
-```
+拿到 3 张卡片的响应数据后，按以下维度汇总：
+- **分发放类型**（`line_0hj7sgin`）：按 `dim_issued_reason_0` 聚合券数/面额/人数
+- **KB激励**（`table_xaw0lw80`）：按 `dim_issued_count_0`（梯度）聚合
+- **SK激励**（`table_ueub7onq`）：按 `dim_skill_issued_count_0`（梯度）聚合
 
-产出 3 张 xlsx：
-- `charoniwang_copilot算力报表_算力券发放-分发放类型_49d.xlsx`
-- `charoniwang_copilot算力报表_算力券发放-运营知识库激励_49d.xlsx`
-- `charoniwang_copilot算力报表_算力券发放-运营skill激励_49d.xlsx`
+用 openpyxl 生成格式化 xlsx，三色表头（蓝 #4472C4 / 橙 #ED7D31 / 灰 #A5A5A5），合计行用浅蓝底色。
 
 ### Step 3 — SQL 计算整周唯一人数
 
 仪表盘 API 给的人数 = 每日去重，跨天求和会重复计数同一用户。**总计行的运营知识库人数、运营skill人数、总计人数必须用 SQL `COUNT(DISTINCT uid)` 计算**。
 
-SQL 模板（`scripts/weekly_people.sql`），替换 `{START}` 和 `{END}` 后执行：
+SQL 模板（`references/weekly_people.sql`），替换 `{START}` 和 `{END}` 后执行：
 
 ```sql
 WITH weekly_uid AS (
@@ -270,21 +318,17 @@ Load `references/activity_point_report.md` for the full SQL template, field mapp
 
 ### Step 1 — Determine date range
 
-Same rule as Task B: **last Friday 00:00 to this Thursday 24:00**. Calculate from current date:
+**Same rule as Task B: 最近一次有数据的完整周五→周四周期。** 见 Task B Step 1 的判定逻辑和代码。
 
+Task C 额外需要 prev 周期（上周对比）：
 ```python
-from datetime import date, timedelta
-today = date.today()
-thursday = today + timedelta(days=(3 - today.weekday()))
-friday = thursday - timedelta(days=6)
 prev_friday = friday - timedelta(days=7)
 prev_thursday = thursday - timedelta(days=7)
-week_start = friday.strftime('%Y%m%d')
-week_end = thursday.strftime('%Y%m%d')
-cum_end = week_end
 prev_start = prev_friday.strftime('%Y%m%d')
 prev_end = prev_thursday.strftime('%Y%m%d')
 ```
+
+**NEVER** shortcut with "yesterday" or `date.today() - 1`. Always compute from the nearest completed Thursday.
 
 If the user provides an explicit date range, use that instead.
 

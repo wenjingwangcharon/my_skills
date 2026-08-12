@@ -1,0 +1,12 @@
+{
+  "name": "天气查询",
+  "installedAt": 1778728621155,
+  "source": "marketplace",
+  "iconSource": "https://openplatform-cdn.codebuddy.cn/public/operation-platform/skill-icons/skill_2060644081526755328/832e6a204505b2fd.svg",
+  "version": "1.0.0",
+  "skillId": "skill_2053083103871561728",
+  "iconLocalPath": "/Users/lalalacharon/.workbuddy/skills/skill_2053083103871561728/_icon.svg",
+  "iconDownloadedFrom": "https://openplatform-cdn.codebuddy.cn/public/operation-platform/skill-icons/skill_2060644081526755328/832e6a204505b2fd.svg",
+  "description_zh": "基于 Open-Meteo 公共 API 查询全球任意地点的当前天气与未来 7 天预报，无需 API Key；支持城市名或经纬度查询，Open-Meteo 请求失败时自动降级到 wttr.in。",
+  "description_en": "Query current weather and 7-day forecast for any location worldwide via the free Open-Meteo API (no API key). Supports city name or coordinates, with automatic fallback to wttr.in."
+}

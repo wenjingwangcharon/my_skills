@@ -3,7 +3,6 @@ name: tencent-survey-images-to-excel
 description: Turn Tencent Survey (腾讯问卷/wj.qq.com) raw exported data into a clean, review-ready Excel where uploaded images are embedded as visible thumbnails, useless columns are removed, and (optionally) each submission's published content is fetched from its link and scored. Use when a user gives survey-exported CSV/data and wants a tidy table like 运营活动-投稿数据(含图片).xlsx. Two stages: (1) clean fields + embed images, (2) visit each content link and append content-quality / case-representativeness scoring columns. Key insight: CSV image download links (=Hyperlink to wj.qq.com/api/files/download) require login; use the tencent-survey MCP list_answers tool to get signed COS direct URLs that download without auth.
 description_zh: 问卷原始数据整理成含图片+评分的Excel
 description_en: Survey raw data to images+scoring Excel
-disable: false
 agent_created: true
 ---
 
@@ -23,7 +22,7 @@ agent_created: true
 3. **改用 MCP 取签名直链**：从 download 链接里取 `survey_id=`。调用 `mcp__tencent-survey__list_answers(survey_id, per_page=1000)`。返回的每条答卷 `answer[].questions[].files[].url` 是带签名的腾讯云 COS 直链（`...myqcloud.com/...?q-sign-algorithm=sha1&q-ak=...&q-sign-time=...&q-signature=...`），**可免登录直接下载，签名约7天有效**。upload 题型 type=="upload"。把 MCP 数据整理成 `final_records.json`（见脚本约定格式）。
 4. **下载图片**：urllib 直接 GET COS url，下载后校验头部不是 HTML（`<!doctype`/`<html`/`<title>`）。保存到临时目录。
 5. **压缩图片**（强烈建议）：原始截图分辨率高，直接嵌入会让 xlsx 达 20MB+。用 Pillow 缩放到最大边 ~800px、JPEG quality~78，可降到 1-2MB。
-6. **生成 Excel**：用 openpyxl，按确认后的精简字段建表头。图片用 `openpyxl.drawing.image.Image` + `OneCellAnchor`(AnchorMarker + XDRPositiveSize2D + pixels_to_EMU) 精确定位，**同一格多张图用 rowOff 纵向堆叠**。按图片总高度设置 `row_dimensions[r].height`（px×0.75 转 points）。
+6. **生成 Excel**：用 openpyxl，按确认后的精简字段建表头。图片用 `openpyxl.drawing.image.Image` + `TwoCellAnchor`（两个 AnchorMarker 锚定到同一单元格）定位，**一个单元格只放一张图**，图片自动缩放到适配列宽和行高（默认上限 160px 高），排序/筛选时图片跟随行移动。按图片高度设置 `row_dimensions[r].height`（px×0.75 转 points）。
 7. 保存到工作区根目录，用 present_files 展示。参考脚本：@scripts/build_and_excel.py。
 
 ### 阶段二（可选）：访问内容链接 + 评分 → 追加到同一张表
@@ -56,4 +55,4 @@ agent_created: true
 - `unzip -l xxx.xlsx | grep media | wc -l` 应等于成功下载的图片数。
 - 抽样 `file` 检查下载文件确为 PNG/JPEG 而非 HTML。
 - 追加评分后 `len(ws._images)` 应仍等于原图片数（确认没丢图）。
-- 打开 xlsx 确认图片在对应单元格内可见、行高足够；评分列在图片列之后。
+- 打开 xlsx 确认图片完整内嵌在对应单元格内、不溢出到相邻格，排序/筛选时图片跟随所在行移动（TwoCellAnchor 特性）。

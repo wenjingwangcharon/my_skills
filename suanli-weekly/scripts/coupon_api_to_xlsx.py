@@ -6,8 +6,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 import os
-AUTH_FILE = os.path.expanduser("~/.workbuddy/skills/beacon-data-fetcher/runtime/beacon_auth_state.json")
-OUTPUT_DIR = Path(os.path.join(os.getcwd(), "beacon_output"))
+AUTH_FILE = os.environ.get("BEACON_AUTH_STATE") or os.path.expanduser("~/.workbuddy/beacon_auth_state.json")
+OUTPUT_DIR = Path(os.environ.get("BEACON_OUTPUT_DIR") or os.path.join(os.getcwd(), "beacon_output"))
 
 CARDS = {
     "分发放类型": {
@@ -200,31 +200,7 @@ def main():
     print(f"  Saved: {kb_path.name}")
     print(f"  Saved: {sk_path.name}")
 
-    # 同时也按周分文件保存到 Downloads（让用户可以选择使用）
-    print("\n[4] Saving per-week xlsx files to Downloads...")
-    weeks = [
-        ("20260605", "20260611"),
-        ("20260612", "20260618"),
-        ("20260619", "20260625"),
-    ]
-    downloads = Path("/Users/lalalacharon/Downloads")
-    for week_start, week_end in weeks:
-        fl_w = df_fl[df_fl["时间"].between(
-            ymd_int_to_date(int(week_start)), ymd_int_to_date(int(week_end))
-        )]
-        kb_w = df_kb[df_kb["日期"].between(
-            ymd_int_to_date(int(week_start)), ymd_int_to_date(int(week_end))
-        )]
-        sk_w = df_sk[df_sk["日期"].between(
-            ymd_int_to_date(int(week_start)), ymd_int_to_date(int(week_end))
-        )]
-        ts = datetime.now().strftime("%Y%m%d%H%M")
-        fl_w.to_excel(downloads / f"charoniwang_copilot算力报表_算力券发放-分发放类型_{week_end}_{ts}.xlsx", index=False)
-        kb_w.to_excel(downloads / f"charoniwang_copilot算力报表_算力券发放-运营知识库激励_{week_end}_{ts}.xlsx", index=False)
-        sk_w.to_excel(downloads / f"charoniwang_copilot算力报表_算力券发放-运营skill激励_{week_end}_{ts}.xlsx", index=False)
-        print(f"  {week_start}-{week_end}: fl={len(fl_w)} rows, kb={len(kb_w)} rows, sk={len(sk_w)} rows")
-
-    print(f"\n[5] All done. Files saved.")
+    print(f"\n[4] All done. Files saved.")
 
 
 if __name__ == "__main__":

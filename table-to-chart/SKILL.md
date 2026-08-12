@@ -1,9 +1,12 @@
 ---
 name: table-to-chart
-description: 把表格数据渲染成图表时使用（表生图 / data-table to chart）。适用于用户贴出一张数据表截图或表格，说"用图展示""画一个图""这个也用图来体现""用什么图更直观"等。本 skill 固化了该用户的固定视觉与协作偏好：Excel 三色配色、极简无装饰、柱高/条长语义精确、标注克制但保留合计、活动节点竖虚线、小步微调不重构、数据必须来自原表不臆造。任何为该用户根据表格作图的场景都应先加载本 skill。
+description: 把表格数据渲染成图表时使用（表生图 / data-table to
+  chart）。适用于用户贴出一张数据表截图或表格，说"用图展示""画一个图""这个也用图来体现""用什么图更直观"等。本 skill
+  固化了该用户的固定视觉与协作偏好：Excel
+  三色配色、极简无装饰、柱高/条长语义精确、标注克制但保留合计、活动节点竖虚线、小步微调不重构、数据必须来自原表不臆造。任何为该用户根据表格作图的场景都应先加载本
+  skill。
 description_zh: 表格生成图表偏好
 description_en: Table to chart preferences
-disable: false
 agent_created: true
 ---
 

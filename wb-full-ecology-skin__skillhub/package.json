@@ -1,0 +1,29 @@
+﻿{
+  "name": "wb-full-ecology-skin",
+  "version": "1.0.0",
+  "displayName": "WB全生态专业美化皮肤",
+  "description": "WorkBuddy专用美化，支持本地自定义图片/GIF双层壁纸、自定义全套UI配色、赛博流光动画，搭配免费星座&RPA插件全局一键主题联动，4套官方成品主题，基于CDP非侵入式注入，不修改客户端原程序",
+  "main": "index.js",
+  "engines": {
+    "node": ">=12.0.0"
+  },
+  "dependencies": {
+    "chrome-remote-interface": "^0.33.2",
+    "fs-extra": "^11.2.0",
+    "winston": "^3.17.0"
+  },
+  "skillType": "PaySkill",
+  "commands": [
+    "切换主题",
+    "设置静态壁纸",
+    "设置GIF动态壁纸",
+    "清空所有壁纸",
+    "开启流光动画",
+    "关闭流光动画",
+    "开启自定义配色",
+    "设置自定义颜色",
+    "重置自定义配色",
+    "关闭自定义配色",
+    "还原原生界面"
+  ]
+}

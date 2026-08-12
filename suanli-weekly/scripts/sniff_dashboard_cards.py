@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from playwright.async_api import async_playwright
 
-AUTH_FILE = os.path.expanduser("~/.workbuddy/skills/beacon-data-fetcher/runtime/beacon_auth_state.json")
+AUTH_FILE = os.environ.get("BEACON_AUTH_STATE") or os.path.expanduser("~/.workbuddy/beacon_auth_state.json")
 OUTPUT_DIR = Path(os.path.join(os.getcwd(), "beacon_output"))
 
 TARGET_CARDS = {
@@ -91,12 +91,8 @@ async def main():
         print("[3] Scroll the dashboard canvas way down (to y=74+, 93+, 112+)...")
         canvas = await page.evaluate("""
             () => {
-                const all = document.querySelectorAll('*');
-                for (const el of all) {
-                    if (el.className && el.className.includes && el.className.includes('lite-publish-canvas-scroll')) {
-                        return {found: true, scrollH: el.scrollHeight, clientH: el.clientHeight};
-                    }
-                }
+                const el = document.querySelector('.lite-publish-canvas-scroll');
+                if (el) return {found: true, scrollH: el.scrollHeight, clientH: el.clientHeight};
                 return {found: false};
             }
         """)

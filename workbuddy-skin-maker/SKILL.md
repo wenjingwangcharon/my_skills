@@ -162,16 +162,23 @@ cropped.resize((w, h), Image.LANCZOS).save("output.png")
 .conversation-list-topbar::after {
   content: "";
   display: block;
+  flex-shrink: 0;
   margin-left: auto;
-  width: <N*24>px;     /* 3个角色 = 72px；2个 = 48px */
+  margin-right: 8px;            /* 从右边缘拉开，视觉上更透气 */
+  margin-top: 4px;              /* ⚠️ 微调纵向对齐左侧 icon，别用 align-self:center（会偏上） */
+  width: 96px;                  /* 3个24px图标 + 12px间隔*2 = 96px */
   height: 24px;
   background-image: url("./char1.png"), url("./char2.png"), url("./char3.png");
   background-size: 24px 24px;
   background-repeat: no-repeat;
-  background-position: 0 center, 24px center, 48px center;
+  background-position: 0 center, 36px center, 72px center;  /* 图标间留 12px 间隙 */
   pointer-events: none;
 }
 ```
+
+- `width` = 角色数 × 24 + 间隔 × (角色数 − 1)，如 3 角色间距 12px → 96px
+- `margin-top: 4px` 手动对齐 icon（别用 `align-self: center`，会让角色偏上）
+- `margin-right: 8px` 从右边缘拉开一点，不贴边
 
 #### ⚠️ 角色装饰翻车点
 
@@ -182,6 +189,34 @@ cropped.resize((w, h), Image.LANCZOS).save("output.png")
 **只能**挂在 `conversation-list-topbar::after`（sidebar 内部，不影响主布局）。
 
 用 `margin-left: auto` 推到最右，不挤占原有 button 的位置。
+
+**纵向对齐**：不要用 `align-self: center`——它会让角色偏上。用 `margin-top: 4px` 手动推到和左侧 icon 同一水平线。如果还差一点，±2px 微调。
+
+**图标间距**：`background-position` 的 X 坐标 = `24 + gap` 递进（如 gap=12 → 0, 36, 72）。太密显得挤，太散浪费空间。
+
+### 3.5 隐藏首页机器猫（可选）
+
+WorkBuddy 首页输入框右上角有一个默认的机器猫动画。如果放了贴图，机器猫会和贴图重叠，建议隐藏：
+
+```css
+.wb-home-composer__input-slot [class*="topRightSlotStandalone"] {
+  display: none !important;
+}
+```
+
+如果单条不生效（Electron 选择器偶有失效），加三层防御：
+```css
+.wb-home-composer__input-slot [class*="topRightSlotStandalone"] {
+  display: none !important;
+}
+.wb-home-composer__input-slot [class*="topRightSlotStandalone"] video {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+```
 
 ---
 
@@ -278,8 +313,9 @@ bash ~/.workbuddy/skills/workbuddy-skin-maker/scripts/install.sh <theme-project-
 用户启动后，引导检查以下几点：
 1. 背景色是否均匀（没有白边/色差）
 2. 贴图是否完整显示（没有裁切/消失）
-3. topbar 图标位置是否正常（没有被挤跑）
-4. 角色装饰是否在侧边栏顶栏右侧
+3. 机器猫是否已隐藏（如果做了 3.5）
+4. topbar 图标位置是否正常（没有被挤跑）
+5. 角色装饰是否在侧边栏顶栏右侧，纵向是否和左边 icon 对齐
 
 ### 5.4 调试（出问题时对照）
 
@@ -293,6 +329,9 @@ bash ~/.workbuddy/skills/workbuddy-skin-maker/scripts/install.sh <theme-project-
 | 图片位置偏移 | 原始尺寸和 CSS width/height 不匹配 | 按原图比例重新计算 width/height，top = -height |
 | 音效播放为刺耳噪音 | MP3 内嵌专辑封面混入 WAV 流 | 重转：`ffmpeg -vn -map 0:a:0`，确保 WAV 只有 1 条音频流 |
 | 音效完全不响 | Autoplay 策略拦截 或 未重启 App | 启动音效放弃（无解）；其他音效检查是否 Cmd+Q 重启了 |
+| 角色装饰偏上/偏下 | 用了 align-self:center 或 margin-top 不对 | 去掉 align-self:center，用 margin-top: Npx 手动微调 |
+| 角色装饰太挤/太靠右 | spacing 太小或没设 margin-right | 增大 background-position 间距 + 加 margin-right |
+| 机器猫还在 | 单层 display:none 被 Electron 忽略 | 加三层防御（隐藏容器 + 隐藏 video + opacity/visibility） |
 
 ---
 

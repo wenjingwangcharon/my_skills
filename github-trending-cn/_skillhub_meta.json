@@ -1,0 +1,11 @@
+{
+  "name": "GitHub热门项目",
+  "installedAt": 1777540735875,
+  "source": "marketplace",
+  "iconSource": "github-trending-cn",
+  "version": "2.0.0",
+  "skillId": "skill_2053082035554123776",
+  "skillName": "github-trending-cn",
+  "description_zh": "获取 GitHub 今日/本周/本月热门项目，支持语言过滤",
+  "description_en": "Fetch GitHub trending repos (daily/weekly/monthly) with language filter"
+}

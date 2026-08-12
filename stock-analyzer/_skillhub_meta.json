@@ -1,0 +1,10 @@
+{
+  "name": "股票综合分析器",
+  "installedAt": 1782826371443,
+  "source": "marketplace",
+  "version": "1.0.0",
+  "skillId": "skill_2053082766922698752",
+  "skillName": "stock-analyzer",
+  "description_zh": "基于东方财富的全球股票三维分析（基本面、新闻面、资金面）",
+  "description_en": "Global stock 3D analysis via EastMoney: fundamentals, news & capital flow"
+}

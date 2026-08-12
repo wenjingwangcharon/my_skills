@@ -44,40 +44,44 @@ widths = {"编号":6, "结束答题时间":17, "ima UID":24, "发布平台":14,
 for h, w in widths.items():
     ws.column_dimensions[get_column_letter(COL[h])].width = w
 
-THUMB_W = 160  # 缩略图宽度(px)
 PAD = 6
+DEFAULT_CELL_HEIGHT = 160
 
-def add_thumb(path, col_letter, top_px, max_w=THUMB_W):
-    """在指定列插入缩略图，返回该图占用高度(px)"""
+from openpyxl.drawing.spreadsheet_drawing import TwoCellAnchor, AnchorMarker
+from openpyxl.drawing.xdr import XDRPositiveSize2D
+from openpyxl.utils.units import pixels_to_EMU, EMU_to_pixels
+
+COL_LETTER_IDX = {get_column_letter(i): i for i in range(1, 30)}
+
+def col_width_to_pixels(col_letter):
+    w = ws.column_dimensions[col_letter].width or 10
+    return int(w * 7)
+
+def add_thumb(path, col_letter, row_idx, max_w=None):
+    if max_w is None:
+        max_w = col_width_to_pixels(col_letter) - PAD * 2
     try:
         with PILImage.open(path) as im:
             w, h = im.size
     except Exception:
         return 0
-    ratio = max_w / w
-    disp_w = max_w
+
+    ratio = min(max_w / w, DEFAULT_CELL_HEIGHT / h, 1.0)
+    disp_w = int(w * ratio)
     disp_h = int(h * ratio)
-    # 限制单图最大高度，避免超长截图
-    MAX_H = 260
-    if disp_h > MAX_H:
-        disp_h = MAX_H
-        disp_w = int(w * (MAX_H / h))
+
     img = XLImage(path)
     img.width = disp_w
     img.height = disp_h
-    img.anchor = f"{col_letter}{cur_row}"
-    # 用 offset 让多图纵向堆叠
-    from openpyxl.drawing.spreadsheet_drawing import OneCellAnchor, AnchorMarker
-    from openpyxl.drawing.xdr import XDRPositiveSize2D
-    from openpyxl.utils.units import pixels_to_EMU
-    col_idx = COL_LETTER_IDX[col_letter] - 1
-    marker = AnchorMarker(col=col_idx, colOff=pixels_to_EMU(PAD), row=cur_row-1, rowOff=pixels_to_EMU(top_px+PAD))
-    size = XDRPositiveSize2D(pixels_to_EMU(disp_w), pixels_to_EMU(disp_h))
-    img.anchor = OneCellAnchor(_from=marker, ext=size)
-    ws.add_image(img)
-    return disp_h + PAD
 
-COL_LETTER_IDX = {get_column_letter(i): i for i in range(1, 30)}
+    col_idx = COL_LETTER_IDX[col_letter] - 1
+    col_off = pixels_to_EMU(PAD)
+    row_off = pixels_to_EMU(PAD)
+    marker_from = AnchorMarker(col=col_idx, colOff=col_off, row=row_idx-1, rowOff=row_off)
+    marker_to   = AnchorMarker(col=col_idx, colOff=pixels_to_EMU(disp_w + PAD), row=row_idx-1, rowOff=pixels_to_EMU(disp_h + PAD))
+    img.anchor = TwoCellAnchor(_from=marker_from, to=marker_to)
+    ws.add_image(img)
+    return disp_h
 
 cur_row = 2
 for rec in records:
@@ -90,20 +94,21 @@ for rec in records:
     ws.cell(row=cur_row, column=COL["省份"], value=rec['province'])
     ws.cell(row=cur_row, column=COL["城市"], value=rec['city'])
 
-    # 插入主页截图
     home_letter = get_column_letter(COL["个人主页截图"])
     content_letter = get_column_letter(COL["发布内容截图"])
+
     home_h = PAD
-    for f in rec['home_files']:
-        if f['local']:
-            home_h += add_thumb(f['local'], home_letter, home_h)
+    home_files = [f for f in rec['home_files'] if f.get('local')]
+    if home_files:
+        home_h = add_thumb(home_files[0]['local'], home_letter, cur_row) + PAD * 2
+
     content_h = PAD
-    for f in rec['content_files']:
-        if f['local']:
-            content_h += add_thumb(f['local'], content_letter, content_h)
+    content_files = [f for f in rec['content_files'] if f.get('local')]
+    if content_files:
+        content_h = add_thumb(content_files[0]['local'], content_letter, cur_row) + PAD * 2
 
     row_h_px = max(home_h, content_h, 40)
-    ws.row_dimensions[cur_row].height = row_h_px * 0.75  # px -> points
+    ws.row_dimensions[cur_row].height = row_h_px * 0.75
 
     # 单元格样式
     for c in range(1, len(headers)+1):

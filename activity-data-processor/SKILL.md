@@ -1,6 +1,6 @@
 ---
 agent_created: true
-disable: false
+disable-model-invocation: true
 ---
 
 # 活动算力数据处理

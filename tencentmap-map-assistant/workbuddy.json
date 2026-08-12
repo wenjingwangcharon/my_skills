@@ -1,0 +1,6 @@
+{
+  "display_name": "腾讯地图·地图助手",
+  "display_name_en": "Tencent Map Assistant",
+  "description_zh": "腾讯位置服务官方出品。一句自然语言调用腾讯地图全套能力：AI旅游攻略、地点搜索、路线规划、地址解析、天气查询、坐标转换，并可渲染网页地图或生成腾讯地图小程序指南。",
+  "description_en": "Official Tencent LBS skill. Invoke full Tencent Maps capabilities via natural language: AI travel guides, POI search, route planning, geocoding, weather, coordinate conversion, with HTML map rendering and mini-program guide generation."
+}

@@ -77,17 +77,49 @@ WorkBuddy 主界面由以下几个独立滚动的区域组成，皮肤 CSS 必�
 .conversation-list-topbar::after {
   content: "";
   display: block;
+  flex-shrink: 0;
   margin-left: auto;
-  width: 72px;
+  margin-right: 8px;                /* 从右边缘拉开 */
+  margin-top: 4px;                  /* 纵向对齐左侧 icon，别用 align-self:center */
+  width: 96px;                      /* 3×24 + 12×2 = 96 */
   height: 24px;
   background-image: url("./kuri-manju.png"), url("./momonga.png"), url("./chiichi.png");
   background-size: 24px 24px;
   background-repeat: no-repeat;
-  background-position: 0 center, 24px center, 48px center;
+  background-position: 0 center, 36px center, 72px center;  /* 间距 12px */
   pointer-events: none;
 }
 ```
 `margin-left: auto` 将 `::after` 推到最右，不影响已有的 button 图标。
+
+**纵向对齐**：不用 `align-self: center`（会让角色偏上），用 `margin-top: Npx` 手动微调对齐左侧 icon。通常 4px 起点，±2px 微调。
+
+**图标间距**：`width` = 角色数 × 24 + gap × (角色数 − 1)。`background-position` X 坐标按 `24 + gap` 递进。gap 太小显挤、太大浪费空间，12px 是常用值。
+
+## 首页输入框机器猫
+
+WorkBuddy 首页输入框右上角有一个机器猫动画，在 `wb-home-composer__input-slot` 内的 `[class*="topRightSlotStandalone"]` 容器中。放贴图后建议隐藏，避免重叠：
+
+```css
+.wb-home-composer__input-slot [class*="topRightSlotStandalone"] {
+  display: none !important;
+}
+```
+
+如果单层 display:none 不生效（Electron 内核对某些选择器偶有忽略），加三层防御：
+
+```css
+.wb-home-composer__input-slot [class*="topRightSlotStandalone"] {
+  display: none !important;
+}
+.wb-home-composer__input-slot [class*="topRightSlotStandalone"] video {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+```
 
 ## 暗色模式
 

@@ -1,0 +1,24 @@
+﻿/* ===== 全局公共联动变量，供星座、RPA插件直接调用 ===== */
+:root {
+  --wb-theme-bg: var(--ds-bg);
+  --wb-theme-panel: var(--ds-panel);
+  --wb-theme-panel-2: var(--ds-panel-2);
+
+  --wb-accent: var(--ds-green);
+  --wb-accent-alt: var(--ds-lime);
+  --wb-secondary: var(--ds-cyan);
+  --wb-highlight: var(--ds-purple);
+
+  --wb-text: var(--ds-text);
+  --wb-muted: var(--ds-muted);
+  --wb-line: var(--ds-line);
+
+  --wb-bg-rgb: var(--ds-bg-rgb);
+  --wb-panel-rgb: var(--ds-panel-rgb);
+  --wb-accent-rgb: var(--ds-accent-rgb);
+
+  --wb-focus-x: var(--dream-art-focus-x,50%);
+  --wb-focus-y: var(--dream-art-focus-y,50%);
+}
+
+/* 下方粘贴你之前完整整套Codex-Dream-Skin原版CSS全部样式代码 */

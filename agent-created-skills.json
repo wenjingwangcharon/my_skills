@@ -1,0 +1,27 @@
+[
+  {
+    "name": "morning-market-scan",
+    "createdAt": "2026-05-27T14:28:00+08:00",
+    "skillDir": "morning-market-scan"
+  },
+  {
+    "name": "monthly-macro-report",
+    "createdAt": "2026-05-27T20:14:00+08:00",
+    "skillDir": "monthly-macro-report"
+  },
+  {
+    "name": "tencent-survey-images-to-excel",
+    "createdAt": "2026-06-26T11:50:00+08:00",
+    "skillDir": "tencent-survey-images-to-excel"
+  },
+  {
+    "name": "table-to-chart",
+    "createdAt": "2026-07-08T15:18:00+08:00",
+    "skillDir": "table-to-chart"
+  },
+  {
+    "name": "activity-data-processor",
+    "createdAt": "2026-07-08T19:10:00+08:00",
+    "skillDir": "activity-data-processor"
+  }
+]

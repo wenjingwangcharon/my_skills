@@ -10,6 +10,7 @@ def find_auth_file():
     paths = [
         os.environ.get("BEACON_AUTH_STATE"),
         Path.cwd() / "beacon_auth_state.json",
+        Path.home() / ".workbuddy/beacon_auth_state.json",
         Path.home() / ".workbuddy/skills/beacon-data-fetcher/runtime/beacon_auth_state.json",
         Path.cwd() / "beacon-data-fetcher/runtime/beacon_auth_state.json",
     ]
@@ -89,9 +90,10 @@ async def main():
         log("ERROR: No beacon_auth_state.json found.")
         log("  Set BEACON_AUTH_STATE env var or ensure auth file exists at one of:")
         log("  - <cwd>/beacon_auth_state.json")
+        log("  - ~/.workbuddy/beacon_auth_state.json")
         log("  - ~/.workbuddy/skills/beacon-data-fetcher/runtime/beacon_auth_state.json")
         log("  - <cwd>/beacon-data-fetcher/runtime/beacon_auth_state.json")
-        log("  Run beacon_qr_server.py to generate auth state.")
+        log("  Run iOA quick login to generate auth state (see SKILL.md Step 0).")
         return
     log(f"Auth file: {AUTH_FILE}")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,13 @@
+{
+  "name": "tencent-weather",
+  "installedAt": 1777540729499,
+  "source": "marketplace",
+  "iconSource": "https://openplatform-cdn.codebuddy.cn/public/skills/icons/tencent-weather.svg",
+  "version": "1.0.0",
+  "skillId": "skill_2053082934745190400",
+  "iconLocalPath": "/Users/lalalacharon/.workbuddy/skills/tencent-weather/_icon.svg",
+  "iconDownloadedFrom": "https://openplatform-cdn.codebuddy.cn/public/skills/icons/tencent-weather.svg",
+  "skillName": "tencent-weather",
+  "description_zh": "中国各地实时天气和天气预报信息查询，覆盖市级和区县级行政区",
+  "description_en": "Weather information lookup for Chinese cities and counties"
+}

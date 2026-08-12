@@ -1,0 +1,11 @@
+{
+  "name": "健康打卡",
+  "installedAt": 1777540700391,
+  "source": "marketplace",
+  "iconSource": "healthcheck",
+  "version": "1.0.2",
+  "skillId": "skill_2053082080398471168",
+  "skillName": "healthcheck",
+  "description_zh": "追踪每日饮水和睡眠记录",
+  "description_en": "Track daily water intake and sleep"
+}
